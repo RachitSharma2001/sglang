@@ -260,6 +260,30 @@ def _beam_token_classification_spec() -> EmbeddingModelSpec:
     )
 
 
+def _omnievie_spec() -> EmbeddingModelSpec:
+    # Only the full-attention layers are bidirectional, and the KV pool and
+    # GatedDeltaNet state pool stay allocated.
+    return EmbeddingModelSpec(
+        family="omnievie",
+        task=EmbeddingTask.EMBED,
+        execution=EmbeddingExecution.MULTIMODAL,
+        attention=AttentionPattern.BIDIRECTIONAL,
+        pooling=PoolingStrategy.MODEL_DEFINED,
+        normalize=True,
+        postprocessor="model_defined",
+        tokenizer_special_tokens="model_default",
+        supports_dimensions=True,
+        supports_token_embeddings=True,
+        supports_multimodal=True,
+        requires_embedding_flag=False,
+        auto_enable_embedding=True,
+        bidirectional_attention=True,
+        bcg_prefill_policy=BCGPrefillPolicy.DEFAULT,
+        safe_disable_radix_cache=True,
+        safe_disable_chunked_prefill=True,
+    )
+
+
 def _native_embedding_spec(
     family: str, execution: EmbeddingExecution, pooling: PoolingStrategy
 ) -> EmbeddingModelSpec:
@@ -399,6 +423,9 @@ def resolve_embedding_model_spec(
 
     if "EmbeddingNemotron3Model" in architecture_set:
         return _embedding_nemotron3_spec()
+
+    if "OmniEVIEBackbone" in architecture_set:
+        return _omnievie_spec()
 
     if architecture_set == {"BeamForTokenClassification"}:
         return _beam_token_classification_spec()

@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import torch
 import torch.nn as nn
 
+from sglang.srt.layers.multi_vector_pooler import multi_vector_embeddings
 from sglang.srt.layers.pooler import (
     Pooler,
     PoolingType,
@@ -157,6 +158,28 @@ class TestDisableNormalizeEmbedding(CustomTestCase):
         # Un-normalized rows keep the raw hidden-state norms.
         expected = self.hidden[torch.tensor([1, 3])]
         torch.testing.assert_close(pooled, expected)
+
+
+class TestMultiVectorEmbeddings(CustomTestCase):
+    def test_short_head_is_normalized_after_the_cut_and_graph_padding_dropped(self):
+        projection = nn.Linear(3, 4, bias=False)
+        with torch.no_grad():
+            projection.weight.copy_(torch.eye(4, 3))
+        hidden_states = torch.tensor(
+            [[3.0, 4.0, 12.0], [1.0, 0.0, 0.0], [0.0, 2.0, 0.0], [9.0, 9.0, 9.0]]
+        )
+
+        rows = multi_vector_embeddings(
+            hidden_states=hidden_states,
+            seq_lens=[1, 2],
+            projection=projection,
+            dimensions=[2, 4],
+        )
+
+        torch.testing.assert_close(rows[0], torch.tensor([[0.6, 0.8]]))
+        torch.testing.assert_close(
+            rows[1], torch.tensor([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0]])
+        )
 
 
 if __name__ == "__main__":

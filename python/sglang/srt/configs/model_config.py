@@ -538,6 +538,7 @@ def load_pointer_adapter(model_path: str, revision: Optional[str]) -> Optional[d
 
 def is_qwen3_5(config) -> bool:
     return _hf_arch(config) in (
+        "OmniEVIEBackbone",
         "Qwen3_5ForConditionalGeneration",
         "Qwen3_5MoeForConditionalGeneration",
         "Qwen3_5ForCausalLM",
@@ -1299,6 +1300,9 @@ class ModelConfig:
         self.hf_config.language_model_only = self.is_lm_only
 
         # matryoshka embeddings
+        if "OmniEVIEBackbone" in (self.hf_config.architectures or []):
+            # Its Matryoshka head widths are declared as head_dims.
+            self.hf_config.matryoshka_dimensions = self.hf_config.head_dims
         self.matryoshka_dimensions = getattr(
             self.hf_config, "matryoshka_dimensions", None
         )
@@ -2831,6 +2835,7 @@ def is_generation_model(model_architectures: List[str], is_embedding: bool = Fal
         or "Gemma2ForSequenceClassification" in model_architectures
         or "EmbeddingGemma2Model" in model_architectures
         or "Lfm2BidirectionalModel" in model_architectures
+        or "OmniEVIEBackbone" in model_architectures
     ):
         return False
     else:
@@ -2897,6 +2902,7 @@ multimodal_model_archs = [
     "Qwen3VLForConditionalGeneration",
     "Qwen3VLMoeForConditionalGeneration",
     "Qwen3_5ForConditionalGeneration",
+    "OmniEVIEBackbone",
     "Qwen3_5MoeForConditionalGeneration",
     "Qwen4ExpForConditionalGeneration",
     "InternS2PreviewForConditionalGeneration",

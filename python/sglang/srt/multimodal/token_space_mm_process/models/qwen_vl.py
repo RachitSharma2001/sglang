@@ -6,6 +6,7 @@ from types import MappingProxyType
 import torch
 from transformers import BatchFeature
 
+from sglang.srt.configs.omnievie import with_omnievie_image_defaults
 from sglang.srt.multimodal.modality import Modality
 from sglang.srt.multimodal.mrope_rope_index import (
     _get_feat_extract_output_lengths,
@@ -57,6 +58,7 @@ class QwenTokenSpaceServingSpec(TokenSpaceServingSpec):
         "Qwen3VLForConditionalGeneration",
         "Qwen3VLMoeForConditionalGeneration",
         "Qwen3_5ForConditionalGeneration",
+        "OmniEVIEBackbone",
         "Qwen3_5MoeForConditionalGeneration",
         "Qwen3_5ForCausalLMMTP",
         "Qwen3OmniMoeForConditionalGeneration",
@@ -108,6 +110,7 @@ class QwenTokenSpaceProcessStrategy(TokenSpaceProcessStrategy):
         "Qwen3VLForConditionalGeneration",
         "Qwen3VLMoeForConditionalGeneration",
         "Qwen3_5ForConditionalGeneration",
+        "OmniEVIEBackbone",
         "Qwen3_5MoeForConditionalGeneration",
         "Qwen3_5ForCausalLMMTP",
         "Qwen3OmniMoeForConditionalGeneration",
@@ -148,6 +151,7 @@ class QwenTokenSpaceProcessStrategy(TokenSpaceProcessStrategy):
             hf_config = hf_config.thinker_config
 
         super().__init__(hf_config, processor, mm_process_config=mm_process_config)
+        self.image_config = with_omnievie_image_defaults(hf_config, self.image_config)
 
         vision_config = hf_config.vision_config
         self._tokens_per_second = getattr(vision_config, "tokens_per_second", None)

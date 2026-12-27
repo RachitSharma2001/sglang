@@ -111,5 +111,35 @@ class TestQwenCheckpointSelection(CustomTestCase):
                 self.assertEqual(draft.is_unused_checkpoint_weight(name), draft_unused)
 
 
+class TestOmniEVIEWeightNames(CustomTestCase):
+    def test_head_and_backbone_names_reach_their_parameters(self):
+        """A misrouted name is only warned about, which leaves random weights."""
+        from sglang.srt.models.omnievie import _load_head_and_yield_backbone
+
+        head = torch.nn.Linear(2, 2)
+        loaded_head = set()
+
+        forwarded = [
+            name
+            for name, _ in _load_head_and_yield_backbone(
+                [
+                    ("custom_text_proj.weight", torch.full((2, 2), 2.0)),
+                    ("custom_text_proj.bias", torch.full((2,), 3.0)),
+                    ("language_model.norm.weight", torch.ones(2)),
+                    ("visual.merger.norm.weight", torch.ones(2)),
+                ],
+                head=head,
+                loaded_head=loaded_head,
+            )
+        ]
+
+        self.assertEqual(forwarded, ["model.norm.weight", "visual.merger.norm.weight"])
+        self.assertEqual(
+            loaded_head, {"pooler.projection.weight", "pooler.projection.bias"}
+        )
+        self.assertTrue(torch.all(head.weight == 2.0))
+        self.assertTrue(torch.all(head.bias == 3.0))
+
+
 if __name__ == "__main__":
     unittest.main()

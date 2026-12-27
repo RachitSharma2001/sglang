@@ -11,6 +11,7 @@ import torch
 from PIL import Image
 from transformers import BaseImageProcessor, ProcessorMixin
 
+from sglang.srt.configs.omnievie import with_omnievie_image_defaults
 from sglang.srt.environ import envs
 from sglang.srt.layers.rotary_embedding import MRotaryEmbedding
 from sglang.srt.managers.io_struct import EmbeddingReqInput
@@ -20,6 +21,7 @@ from sglang.srt.models.interns2_mobius import (
     InternS2MobiusForConditionalGeneration,
 )
 from sglang.srt.models.interns2preview import InternS2PreviewForConditionalGeneration
+from sglang.srt.models.omnievie import OmniEVIEBackbone
 from sglang.srt.models.qwen2_5_vl import Qwen2_5_VLForConditionalGeneration
 from sglang.srt.models.qwen2_vl import Qwen2VLForConditionalGeneration
 from sglang.srt.models.qwen3_5 import (
@@ -366,6 +368,7 @@ class QwenVLImageProcessor(MediaArtifactCacheMixin, SGLangBaseProcessor):
         Qwen3VLForConditionalGeneration,
         Qwen3VLMoeForConditionalGeneration,
         Qwen3_5ForConditionalGeneration,
+        OmniEVIEBackbone,
         Qwen3_5MoeForConditionalGeneration,
         Qwen3_5ForCausalLMMTP,
         InternS2PreviewForConditionalGeneration,
@@ -409,6 +412,7 @@ class QwenVLImageProcessor(MediaArtifactCacheMixin, SGLangBaseProcessor):
             hf_config = hf_config.thinker_config
 
         super().__init__(hf_config, server_args, _processor, *args, **kwargs)
+        self.image_config = with_omnievie_image_defaults(hf_config, self.image_config)
         # Image prompts are encoded in io threads, on a copy:
         # other threads change `_tokenizer`'s padding between their own calls.
         self._image_prompt_tokenizer = deepcopy(self._tokenizer)
