@@ -99,6 +99,8 @@ class EmbeddingModelSpec:
     # Every attention layer is AttentionType.ENCODER_ONLY; with
     # safe_disable_kv_cache, the FA prefill backend runs without a KV pool.
     encoder_only_attention: bool = False
+    # The output is a matrix per input, so only raw-output paths can return it.
+    per_token_output: bool = False
 
     @property
     def bcg_eligibility(self) -> BCGEligibility:
@@ -281,6 +283,18 @@ def _omnievie_spec() -> EmbeddingModelSpec:
         bcg_prefill_policy=BCGPrefillPolicy.DEFAULT,
         safe_disable_radix_cache=True,
         safe_disable_chunked_prefill=True,
+        per_token_output=True,
+    )
+
+
+def per_token_output_error(model_config: Any) -> str | None:
+    """Why an endpoint that needs one vector per input cannot serve this model."""
+    spec = getattr(model_config, "embedding_model_spec", None)
+    if getattr(spec, "per_token_output", False) is not True:
+        return None
+    return (
+        "This model returns one vector per token, which this endpoint cannot "
+        "return. Use /encode or Engine.encode."
     )
 
 

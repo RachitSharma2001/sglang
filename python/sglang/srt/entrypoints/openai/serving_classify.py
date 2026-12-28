@@ -28,6 +28,8 @@ logger = logging.getLogger(__name__)
 class OpenAIServingClassify(OpenAIServingBase):
     """Handler for v1/classify requests"""
 
+    needs_one_vector_per_input = True
+
     def __init__(
         self,
         tokenizer_manager: TokenizerManager,

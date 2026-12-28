@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, List, Optional, Tuple, Union
 from fastapi import HTTPException, Request
 from fastapi.responses import StreamingResponse
 
+from sglang.srt.configs.embedding_model_spec import per_token_output_error
 from sglang.srt.constants import ROUTING_KEY_HEADER
 from sglang.srt.entrypoints.openai.encoding_dsv32 import DS32EncodingError
 from sglang.srt.entrypoints.openai.protocol import ErrorResponse, OpenAIServingRequest
@@ -57,6 +58,9 @@ def request_chat_template_error(
 # Base class for specific endpoint handlers
 class OpenAIServingBase(ABC):
     """Abstract base class for OpenAI endpoint handlers"""
+
+    # Handlers that return one vector or score per input set this.
+    needs_one_vector_per_input = False
 
     def __init__(self, tokenizer_manager: TokenizerManager):
         self.tokenizer_manager = tokenizer_manager
@@ -129,7 +133,10 @@ class OpenAIServingBase(ABC):
 
         try:
             # Validate request
-            error_msg = self._validate_request(request)
+            error_msg = self.needs_one_vector_per_input and per_token_output_error(
+                self.tokenizer_manager.model_config
+            )
+            error_msg = error_msg or self._validate_request(request)
             if error_msg:
                 return self.create_error_response(error_msg)
 

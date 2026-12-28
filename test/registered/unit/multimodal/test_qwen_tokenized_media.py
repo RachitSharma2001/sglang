@@ -73,6 +73,7 @@ from transformers import (
     WhisperFeatureExtractor,
 )
 
+from sglang.srt.configs.omnievie import with_omnievie_image_defaults
 from sglang.srt.managers.io_struct import GenerateReqInput
 from sglang.srt.managers.multimodal_processor import get_mm_processor
 from sglang.srt.multimodal.modality import Modality
@@ -1496,6 +1497,15 @@ class TestQwenTokenizedMedia(CustomTestCase):
                 videos=[object()],
                 preprocess_kwargs={"videos": [{"use_audio_in_video": True}]},
             )
+
+
+class TestOmniEVIEImageDefaults(unittest.TestCase):
+    def test_user_size_is_not_overridden_by_the_pixel_range(self):
+        # The HF processor lets min_pixels/max_pixels win over size.
+        config = SimpleNamespace(architectures=["OmniEVIEBackbone"])
+        user = {"size": {"shortest_edge": 65536, "longest_edge": 1048576}}
+
+        self.assertEqual(with_omnievie_image_defaults(config, user), user)
 
 
 if __name__ == "__main__":

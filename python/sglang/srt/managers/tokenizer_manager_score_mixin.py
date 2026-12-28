@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional, Tuple, TypeAlias, Union
 
 import torch
 
+from sglang.srt.configs.embedding_model_spec import per_token_output_error
 from sglang.srt.configs.model_config import (
     is_cross_encoding_pooler_model,
     is_score_and_pool_model,
@@ -927,6 +928,8 @@ class TokenizerManagerScoreMixin:
         """
         is_generation = self.is_generation
 
+        if error := per_token_output_error(self.model_config):
+            raise ValueError(error)
         if not math.isfinite(temperature) or temperature <= 0:
             raise ValueError("temperature must be finite and greater than zero")
         if temperature != 1.0 and not apply_softmax:

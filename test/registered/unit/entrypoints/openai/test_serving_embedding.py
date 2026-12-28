@@ -2,6 +2,7 @@
 Unit tests for the OpenAIServingEmbedding class from serving_embedding.py.
 """
 
+import asyncio
 import base64
 import importlib
 import importlib.abc
@@ -50,6 +51,7 @@ if "sgl_kernel" not in sys.modules:
 
 from fastapi import Request
 
+from sglang.srt.configs.embedding_model_spec import resolve_embedding_model_spec
 from sglang.srt.entrypoints.openai.protocol import (
     EmbeddingRequest,
     MultimodalEmbeddingInput,
@@ -348,6 +350,23 @@ class ServingEmbeddingTestCase(unittest.TestCase):
             "encoding_format must be either",
             self.serving_embedding._validate_request(invalid_request),
         )
+
+    def test_rejects_model_with_one_vector_per_token(self):
+        self.tokenizer_manager.model_config.embedding_model_spec = (
+            resolve_embedding_model_spec(
+                ["OmniEVIEBackbone"],
+                is_embedding_requested=False,
+                is_embedding_gemma=False,
+            )
+        )
+
+        response = asyncio.run(
+            self.serving_embedding.handle_request(self.basic_req, self.request)
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(b"/encode", response.body)
+        self.tokenizer_manager.generate_request.assert_not_called()
 
 
 if __name__ == "__main__":

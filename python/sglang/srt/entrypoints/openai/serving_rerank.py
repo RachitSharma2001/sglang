@@ -269,6 +269,8 @@ def _extract_text_from_content(content: RerankContent) -> str:
 class OpenAIServingRerank(OpenAIServingBase):
     """Handler for /v1/rerank requests"""
 
+    needs_one_vector_per_input = True
+
     def __init__(self, tokenizer_manager, template_manager=None):
         super().__init__(tokenizer_manager)
         # TemplateManager is optional; rerank uses tokenizer.chat_template today.

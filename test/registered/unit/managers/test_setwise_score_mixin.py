@@ -17,6 +17,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import torch
 
+from sglang.srt.configs.embedding_model_spec import resolve_embedding_model_spec
 from sglang.srt.managers.io_struct import RequestOutputStats
 from sglang.srt.managers.tokenizer_manager_score_mixin import (
     TokenizerManagerScoreMixin,
@@ -75,6 +76,19 @@ def _score_matrix(harness, results, *, label_token_ids=None, apply_softmax=False
         apply_softmax=apply_softmax,
         per_item_matrix=True,
     )
+
+
+class TestScoreModelSupport(CustomTestCase):
+    def test_rejects_model_with_one_vector_per_token(self):
+        harness = _ClsHarness("OmniEVIEBackbone")
+        harness.model_config.embedding_model_spec = resolve_embedding_model_spec(
+            ["OmniEVIEBackbone"],
+            is_embedding_requested=False,
+            is_embedding_gemma=False,
+        )
+
+        with self.assertRaisesRegex(ValueError, "one vector per token"):
+            asyncio.run(harness.score_request(query="q", items=["d"]))
 
 
 class TestSingleItemScoringResults(CustomTestCase):

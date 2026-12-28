@@ -122,6 +122,8 @@ def render_request_errors(handler):
 class CohereServingEmbedding(OpenAIServingBase):
     """Use the common request lifecycle with a separate Cohere wire protocol."""
 
+    needs_one_vector_per_input = True
+
     def __init__(
         self,
         tokenizer_manager: TokenizerManager,

@@ -58,7 +58,10 @@ The server encodes the prompt as sent, so build it the way the checkpoint's
 `dimensions` selects a shorter head (64, 128, 256, 512, 1024 or 2048). Scoring,
 token compression, indexing and the `query_gate.safetensors` weighting stay in
 the client. Pipeline parallelism and ROCm are not supported. Video input has not
-been compared with the reference.
+been compared with the reference. `/v1/embeddings`, `/v2/embed`, `/v1/classify`,
+`/v1/score` and `/v1/rerank` return one vector or score per input, so they reject
+this model. The native `/classify` returns the raw per-token output, as `/encode`
+does.
 
 A response holds one vector per token. With the offline `Engine`, pass
 `encoding_format="base64"` to get each result back as a tensor. The default
@@ -67,9 +70,12 @@ nested lists are slow to build at 2048 dimensions.
 ```python
 import sglang as sgl
 
-engine = sgl.Engine(model_path="tencent/OmniEVIE-4B")
-text = "Which picture shows a red square?" + "<|endoftext|>" * 10
-vectors = engine.encode(text, encoding_format="base64")["embedding"]  # [tokens, 2048]
+if __name__ == "__main__":
+    engine = sgl.Engine(model_path="tencent/OmniEVIE-4B")
+    text = "Which picture shows a red square?" + "<|endoftext|>" * 10
+    result = engine.encode(text, encoding_format="base64")
+    vectors = result["embedding"]  # [tokens, 2048]
+    engine.shutdown()
 ```
 
 ### Client Request
