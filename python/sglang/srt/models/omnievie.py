@@ -1,5 +1,5 @@
 """Tencent OmniEVIE: a Qwen3.5 vision-language backbone with bidirectional full
-attention that returns one unit vector per token, for late-interaction retrieval."""
+attention that returns one unit vector per token"""
 
 from typing import Iterable, Iterator, Optional, Set, Tuple
 
@@ -43,7 +43,6 @@ def _load_head_and_yield_backbone(
     head: nn.Module,
     loaded_head: Set[str],
 ) -> Iterator[Tuple[str, torch.Tensor]]:
-    """Load the head's tensors, and yield the rest under the parent's names."""
     head_params = dict(head.named_parameters())
     for name, weight in weights:
         if name.startswith(_HEAD_PREFIX):
@@ -51,8 +50,6 @@ def _load_head_and_yield_backbone(
             default_weight_loader(head_params[param_name], weight)
             loaded_head.add(f"pooler.projection.{param_name}")
             continue
-        # The parent reads a "language_model." name as a decision checkpoint's
-        # bare backbone and then looks for its readout.
         if name.startswith(_TEXT_PREFIX):
             name = "model." + name.removeprefix(_TEXT_PREFIX)
         yield name, weight

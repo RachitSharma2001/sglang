@@ -99,9 +99,7 @@ class EmbeddingModelSpec:
     # Every attention layer is AttentionType.ENCODER_ONLY; with
     # safe_disable_kv_cache, the FA prefill backend runs without a KV pool.
     encoder_only_attention: bool = False
-    # The output is a matrix per input, so only raw-output paths can return it.
     per_token_output: bool = False
-    # A request carries at most one image or video.
     single_visual_input: bool = False
 
     @property
@@ -265,8 +263,6 @@ def _beam_token_classification_spec() -> EmbeddingModelSpec:
 
 
 def _omnievie_spec() -> EmbeddingModelSpec:
-    # Only the full-attention layers are bidirectional, and the KV pool and
-    # GatedDeltaNet state pool stay allocated.
     return EmbeddingModelSpec(
         family="omnievie",
         task=EmbeddingTask.EMBED,
@@ -291,7 +287,6 @@ def _omnievie_spec() -> EmbeddingModelSpec:
 
 
 def per_token_output_error(model_config: Any) -> str | None:
-    """Why an endpoint that needs one vector per input cannot serve this model."""
     spec = getattr(model_config, "embedding_model_spec", None)
     if getattr(spec, "per_token_output", False) is not True:
         return None
@@ -307,7 +302,6 @@ def require_single_visual_input(
     image_data: list | None,
     video_data: list | None,
 ) -> None:
-    """Refuse a second image or video, as the model's chat template does."""
     spec = getattr(model_config, "embedding_model_spec", None)
     if getattr(spec, "single_visual_input", False) is not True:
         return
@@ -319,7 +313,6 @@ def require_single_visual_input(
         for item in items or ():
             if item is None:
                 continue
-            # A preprocessed item holds one grid row per image or video.
             grid = item.get(grid_key) if isinstance(item, dict) else None
             count += 1 if grid is None else max(1, len(grid))
     if count > 1:
