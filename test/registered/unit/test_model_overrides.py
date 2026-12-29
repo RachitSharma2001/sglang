@@ -361,6 +361,26 @@ class TestNemotronLabsDiffusionDefaults(CustomTestCase):
         self.assertEqual(declarations, [])
 
 
+class TestOmniEVIERejections(CustomTestCase):
+    @staticmethod
+    def _collect(*, pp_size):
+        return collect_model_override_declarations(
+            "OmniEVIEBackbone",
+            SimpleNamespace(pp_size=pp_size),
+            hf_config=SimpleNamespace(architectures=["OmniEVIEBackbone"]),
+        )
+
+    def test_pipeline_parallelism_is_rejected(self):
+        with override_platform(is_cuda=True, is_hip=False, is_sail=False):
+            with self.assertRaisesRegex(ValueError, "--pp-size 1"):
+                self._collect(pp_size=2)
+
+    def test_rocm_is_rejected(self):
+        with override_platform(is_cuda=False, is_hip=True, is_sail=False):
+            with self.assertRaisesRegex(ValueError, "not supported on ROCm"):
+                self._collect(pp_size=1)
+
+
 class TestModelOverrideRegistry(_IsolatedRegistry):
     def test_const_then_callables_in_registration_order(self):
         base_module.MODEL_OVERRIDES["FakeForCausalLM"] = {"a": 1}

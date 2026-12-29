@@ -101,6 +101,8 @@ class EmbeddingModelSpec:
     encoder_only_attention: bool = False
     # The output is a matrix per input, so only raw-output paths can return it.
     per_token_output: bool = False
+    # A request carries at most one image or video.
+    single_visual_input: bool = False
 
     @property
     def bcg_eligibility(self) -> BCGEligibility:
@@ -284,6 +286,7 @@ def _omnievie_spec() -> EmbeddingModelSpec:
         safe_disable_radix_cache=True,
         safe_disable_chunked_prefill=True,
         per_token_output=True,
+        single_visual_input=True,
     )
 
 
@@ -296,6 +299,33 @@ def per_token_output_error(model_config: Any) -> str | None:
         "This model returns one vector per token, which this endpoint cannot "
         "return. Use /encode or Engine.encode."
     )
+
+
+def require_single_visual_input(
+    model_config: Any,
+    *,
+    image_data: list | None,
+    video_data: list | None,
+) -> None:
+    """Refuse a second image or video, as the model's chat template does."""
+    spec = getattr(model_config, "embedding_model_spec", None)
+    if getattr(spec, "single_visual_input", False) is not True:
+        return
+    count = 0
+    for items, grid_key in (
+        (image_data, "image_grid_thw"),
+        (video_data, "video_grid_thw"),
+    ):
+        for item in items or ():
+            if item is None:
+                continue
+            # A preprocessed item holds one grid row per image or video.
+            grid = item.get(grid_key) if isinstance(item, dict) else None
+            count += 1 if grid is None else max(1, len(grid))
+    if count > 1:
+        raise ValueError(
+            f"This model takes one image or one video per request, got {count}."
+        )
 
 
 def _native_embedding_spec(

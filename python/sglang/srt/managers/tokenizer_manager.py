@@ -69,6 +69,7 @@ from sglang.srt.beam_search.output import (
     build_beam_search_out,
     try_build_beam_search_out_dict,
 )
+from sglang.srt.configs.embedding_model_spec import require_single_visual_input
 from sglang.srt.configs.model_config import (
     ModelConfig,
     is_encoderless_language_only_model,
@@ -1899,6 +1900,11 @@ class TokenizerManager(TokenizerControlMixin, TokenizerManagerScoreMixin):
                 with media_budget():
                     if contains_mm_input:
                         self._validate_mm_limits(obj)
+                        require_single_visual_input(
+                            self.model_config,
+                            image_data=obj.image_data,
+                            video_data=obj.video_data,
+                        )
                         # mm_content_hashes is a GenerateReqInput field; EmbeddingReqInput
                         # has no such attribute.
                         if isinstance(obj, GenerateReqInput):

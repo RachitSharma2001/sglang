@@ -33,7 +33,13 @@ from sglang.test.test_utils import CustomTestCase, maybe_stub_sgl_kernel
 
 maybe_stub_sgl_kernel()
 
-from sglang.srt.managers.io_struct import GenerateReqInput  # noqa: E402
+from sglang.srt.configs.embedding_model_spec import (  # noqa: E402
+    resolve_embedding_model_spec,
+)
+from sglang.srt.managers.io_struct import (  # noqa: E402
+    EmbeddingReqInput,
+    GenerateReqInput,
+)
 from sglang.srt.managers.tokenizer_manager import TokenizerManager  # noqa: E402
 
 register_cpu_ci(est_time=2, suite="base-a-test-cpu")
@@ -163,6 +169,44 @@ class TestAudioRejectionInTokenizeOneRequest(CustomTestCase):
 
         with self.assertRaisesRegex(ValueError, "--language-model-only"):
             _run_tokenize(tm, request, language_model_only=True)
+
+
+class TestSingleVisualInputInTokenizeOneRequest(CustomTestCase):
+    @staticmethod
+    def _tokenize(**media):
+        tm = _make_tm()
+        tm.model_config.embedding_model_spec = resolve_embedding_model_spec(
+            ["OmniEVIEBackbone"],
+            is_embedding_requested=False,
+            is_embedding_gemma=False,
+        )
+        sentinel = object()
+        _stub_pipeline_past_guard(tm, sentinel)
+        tm._truncate_embedding_input = Mock(return_value=([1, 2, 3], None, None))
+        request = EmbeddingReqInput(input_ids=[1, 2, 3], **media)
+        return _run_tokenize(tm, request) is sentinel
+
+    def test_second_image_or_video_is_rejected(self):
+        two_grids = {"format": "processor_output", "image_grid_thw": [[1, 4, 4]] * 2}
+        for media in (
+            dict(image_data=["a.png", "b.png"]),
+            dict(image_data=["a.png"], video_data=["v.mp4"]),
+            dict(image_data=[two_grids]),
+        ):
+            with self.subTest(media=media):
+                with self.assertRaisesRegex(ValueError, "one image or one video"):
+                    self._tokenize(**media)
+
+    def test_one_image_or_video_is_accepted(self):
+        one_grid = {"format": "processor_output", "image_grid_thw": [[1, 4, 4]]}
+        for media in (
+            dict(image_data=["a.png"]),
+            dict(image_data=[one_grid]),
+            dict(video_data=["v.mp4"]),
+            dict(image_data=[None], video_data=["v.mp4"]),
+        ):
+            with self.subTest(media=media):
+                self.assertTrue(self._tokenize(**media))
 
 
 if __name__ == "__main__":

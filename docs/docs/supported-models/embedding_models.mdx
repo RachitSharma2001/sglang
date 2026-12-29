@@ -55,6 +55,12 @@ The server encodes the prompt as sent, so build it the way the checkpoint's
 <|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|><|im_end|><|endoftext|>
 ```
 
+An image query uses `<instruction><|vision_start|><|image_pad|><|vision_end|><text>`
+followed by the same ten tokens. A request takes one image or one video, as in
+the checkpoint's template, and SGLang rejects more. To change the image
+resolution for one request, pass `min_pixels` or `max_pixels`; a per-request
+`size` is ignored.
+
 `dimensions` selects a shorter head (64, 128, 256, 512, 1024 or 2048). Scoring,
 token compression, indexing and the `query_gate.safetensors` weighting stay in
 the client. Pipeline parallelism and ROCm are not supported. Video input has not

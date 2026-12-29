@@ -1499,13 +1499,55 @@ class TestQwenTokenizedMedia(CustomTestCase):
             )
 
 
-class TestOmniEVIEImageDefaults(unittest.TestCase):
+class TestOmniEVIEImageDefaults(CustomTestCase):
     def test_user_size_is_not_overridden_by_the_pixel_range(self):
         # The HF processor lets min_pixels/max_pixels win over size.
         config = SimpleNamespace(architectures=["OmniEVIEBackbone"])
         user = {"size": {"shortest_edge": 65536, "longest_edge": 1048576}}
 
         self.assertEqual(with_omnievie_image_defaults(config, user), user)
+
+    def test_both_image_processors_use_the_omnievie_pixel_range(self):
+        # The HF processor here caps images far below the range, as the
+        # checkpoint's processor_config.json does.
+        hf_processor = _make_hf_processor(
+            Qwen3VLProcessor, 16, model_type="qwen3_5"
+        )._processor
+        config = _qwen3_vl_config()
+        config.architectures, config.model_type = ["OmniEVIEBackbone"], "qwen3_5"
+        server_args = ServerArgs(
+            model_path="dummy",
+            model_impl="sglang",
+            mm_process_config={},
+            mm_feature_transport="cpu",
+            mm_preprocess_cache_size_mb=0,
+            image_processor_backend="pil",
+            mm_processor_worker_num=1,
+            enable_token_space_processor=True,
+        )
+        reset_context()
+        self.addCleanup(reset_context)
+        publish(server_args, role="test")
+        input_ids = [START, IMAGE, END]
+
+        for processor_class in (QwenVLImageProcessor, QwenVLTokenSpaceProcessor):
+            processor = processor_class(config, server_args, hf_processor, None)
+            self.addCleanup(processor.shutdown)
+            # One image above the maximum's default and one below the minimum.
+            for side, expected in ((1600, [1, 100, 100]), (32, [1, 16, 16])):
+                with self.subTest(processor=processor_class.__name__, side=side):
+                    images = [Image.new("RGB", (side, side))]
+                    output = asyncio.run(
+                        processor.process_mm_data_async(
+                            image_data=images,
+                            input_text=input_ids,
+                            request_obj=GenerateReqInput(
+                                input_ids=input_ids, image_data=images
+                            ),
+                        )
+                    )
+                    grid = output.mm_items[0].model_specific_data["image_grid_thw"]
+                    self.assertEqual(grid.reshape(-1).tolist(), expected)
 
 
 if __name__ == "__main__":
